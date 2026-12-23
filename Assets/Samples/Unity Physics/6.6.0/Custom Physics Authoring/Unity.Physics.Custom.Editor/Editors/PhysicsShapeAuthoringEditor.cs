@@ -370,7 +370,8 @@ namespace Unity.Physics.Editor
             {
                 var repaintSceneViews = false;
 
-                foreach (var job in m_PreviewJobsOutput.Keys)
+                // iterate over a copy of the keys because completed jobs are removed from the dictionary in the loop
+                foreach (var job in new List<JobHandle>(m_PreviewJobsOutput.Keys))
                 {
                     // repaint scene views to indicate progress if most recent preview job is still in the queue
                     var mostRecentlyScheduledJob = m_MostRecentlyScheduledJob.Equals(job);
