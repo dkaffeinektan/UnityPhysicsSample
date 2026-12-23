@@ -15,24 +15,29 @@ struct VehicleInput : IComponentData
 [UpdateInGroup(typeof(InitializationSystemGroup))]
 partial struct VehicleInputHandlingSystem : ISystem
 {
+    // the damping is applied per call, so the response depends on how often this is called
+    internal static void ApplyDrivingInput(in VehicleInput input, ref VehicleSpeed speed, ref VehicleSteering steering)
+    {
+        var newSpeed = input.Throttle * speed.TopSpeed;
+        speed.DriveEngaged = (byte)(newSpeed == 0f ? 0 : 1);
+        speed.DesiredSpeed = math.lerp(speed.DesiredSpeed, newSpeed, speed.Damping);
+
+        var newSteeringAngle = input.Steering.x * steering.MaxSteeringAngle;
+        steering.DesiredSteeringAngle = math.lerp(steering.DesiredSteeringAngle, newSteeringAngle, steering.Damping);
+    }
+
     public void OnUpdate(ref SystemState state)
     {
         var input = SystemAPI.GetSingleton<VehicleInput>();
 
-        foreach (var (speed, steering, cameraSettings, references)
-                 in SystemAPI.Query<RefRW<VehicleSpeed>, RefRW<VehicleSteering>, RefRO<VehicleCameraSettings>, RefRO<VehicleCameraReferences>>().WithAll<ActiveVehicle>())
+        foreach (var (speed, steering, cameraSettings, references, entity)
+                 in SystemAPI.Query<RefRW<VehicleSpeed>, RefRW<VehicleSteering>, RefRO<VehicleCameraSettings>, RefRO<VehicleCameraReferences>>().WithAll<ActiveVehicle>().WithEntityAccess())
         {
-            float x = input.Steering.x;
-            float a = input.Throttle;
             float z = input.Looking.x;
 
-            var newSpeed = a * speed.ValueRW.TopSpeed;
-            speed.ValueRW.DriveEngaged = (byte)(newSpeed == 0f ? 0 : 1);
-            speed.ValueRW.DesiredSpeed = math.lerp(speed.ValueRW.DesiredSpeed, newSpeed, speed.ValueRW.Damping);
-
-            var newSteeringAngle = x * steering.ValueRW.MaxSteeringAngle;
-            steering.ValueRW.DesiredSteeringAngle = math.lerp(steering.ValueRW.DesiredSteeringAngle, newSteeringAngle, steering.ValueRW.Damping);
-
+            // FixedStepVehicleInputSystem does this once per physics step for these vehicles
+            if (!SystemAPI.HasComponent<FixedStepVehicle>(entity))
+                ApplyDrivingInput(input, ref speed.ValueRW, ref steering.ValueRW);
 
             if (SystemAPI.HasComponent<LocalTransform>(references.ValueRO.CameraOrbit))
             {
