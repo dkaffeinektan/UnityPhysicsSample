@@ -8,8 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: PhysicsStaticTerrainMaterial
-  m_Shader: {fileID: -6465566751694194690, guid: 5c21b342d2f6741de9d9017c2e98a1b1,
-    type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: 5c21b342d2f6741de9d9017c2e98a1b1, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
