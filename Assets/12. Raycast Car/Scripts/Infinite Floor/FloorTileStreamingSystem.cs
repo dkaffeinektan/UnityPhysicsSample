@@ -46,6 +46,7 @@ namespace Eden.Floor
 
 		private Entity _floor = Entity.Null;
 		private InfiniteFloorSettings _settings = default;
+		private FloorOrigin _origin = default;
 		private BatchMaterialID _materialID = BatchMaterialID.Null;
 		#endregion Fields
 
@@ -75,9 +76,10 @@ namespace Eden.Floor
 				return;
 			}
 
-			int2 center = GetTileCoordinate(position.xz);
-			int2 requiredMin = GetTileCoordinate(position.xz - REQUIRED_DISTANCE);
-			int2 requiredMax = GetTileCoordinate(position.xz + REQUIRED_DISTANCE);
+			_origin = SystemAPI.GetComponent<FloorOrigin>(_floor);
+			int2 center = _origin.GetTile(position.xz);
+			int2 requiredMin = _origin.GetTile(position.xz - REQUIRED_DISTANCE);
+			int2 requiredMax = _origin.GetTile(position.xz + REQUIRED_DISTANCE);
 
 			UnloadDistantTiles(center);
 			StartBuilds(center, requiredMin, requiredMax);
@@ -251,11 +253,6 @@ namespace Eden.Floor
 		#endregion Builds
 
 		#region Tiles
-		private static int2 GetTileCoordinate(float2 position)
-		{
-			return (int2)math.floor(position / FloorTileBuildJob.TILE_SIZE);
-		}
-
 		private bool IsDistant(int2 coordinate, int2 center)
 		{
 			return math.cmax(math.abs(coordinate - center)) >= _settings.UnloadRadius;
@@ -267,8 +264,7 @@ namespace Eden.Floor
 		/// </summary>
 		private void LoadTile(FloorTileBuild build)
 		{
-			float2 origin = (float2)build.Coordinate * FloorTileBuildJob.TILE_SIZE;
-			LocalTransform transform = LocalTransform.FromPosition(origin.x, 0.0f, origin.y);
+			LocalTransform transform = LocalTransform.FromPosition(_origin.GetPosition(build.Coordinate));
 
 			FloorTile tile = new FloorTile
 			{

@@ -12,6 +12,7 @@ namespace Eden.Floor
 		public FloorNoise Noise;
 		public int LoadRadius;
 		public int UnloadRadius;
+		public int OriginShiftDistance;
 		public UnityObjectRef<Material> Material;
 	}
 
@@ -38,11 +39,16 @@ namespace Eden.Floor
 		[SerializeField, Min(1)] private int _loadRadius = 1;
 		[Tooltip("Tiles from this distance to the vehicle's tile are unloaded, in tiles.")]
 		[SerializeField, Min(2)] private int _unloadRadius = 3;
+		[Tooltip("When the vehicle is this far from the origin of the world, everything is moved back to it, in tiles.")]
+		[SerializeField, Min(1)] private int _originShiftDistance = 8;
 		#endregion Serialized
 
 		#region Internals
 		private World _world = null;
 		private Entity _entity = Entity.Null;
+
+		// Kept while the component is disabled, as the world stays shifted.
+		private FloorOrigin _origin = default;
 		#endregion Internals
 		#endregion Fields
 
@@ -79,19 +85,22 @@ namespace Eden.Floor
 				},
 				LoadRadius = _loadRadius,
 				UnloadRadius = _unloadRadius,
+				OriginShiftDistance = _originShiftDistance,
 				Material = _material
 			};
 
 			_world = world;
 			_entity = world.EntityManager.CreateEntity();
 			world.EntityManager.AddComponentData(_entity, settings);
+			world.EntityManager.AddComponentData(_entity, _origin);
 		}
 
 		private void OnDisable()
 		{
 			// The world is destroyed first when leaving Play mode.
-			if (_world != null && _world.IsCreated)
+			if (_world != null && _world.IsCreated && _world.EntityManager.Exists(_entity))
 			{
+				_origin = _world.EntityManager.GetComponentData<FloorOrigin>(_entity);
 				_world.EntityManager.DestroyEntity(_entity);
 			}
 

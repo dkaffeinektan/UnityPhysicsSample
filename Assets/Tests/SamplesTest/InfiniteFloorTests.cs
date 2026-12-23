@@ -417,6 +417,7 @@ namespace Eden.Floor.Tests
 				Streaming = _world.CreateSystemManaged<FloorTileStreamingSystem>();
 
 				Floor = Entities.CreateEntity();
+				Entities.AddComponentData(Floor, new FloorOrigin());
 				Entities.AddComponentData(Floor, new InfiniteFloorSettings
 				{
 					Noise = NOISE,
