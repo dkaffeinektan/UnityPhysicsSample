@@ -51,6 +51,10 @@ class VehicleAuthoring : MonoBehaviour
     [Range(0f, 1f)] public float SteeringDamping = 0.1f;
     [Range(0f, 1f)] public float SpeedDamping = 0.01f;
 
+    [Header("Side Flip")]
+    [Min(0f)] public float SideFlipDistance = 4f;
+    [Min(0.01f)] public float SideFlipHeight = 1f;
+
     [Header("Camera Settings")]
     public Transform CameraOrbit;
     public VehicleCameraOrientation CameraOrientation = VehicleCameraOrientation.Relative;
@@ -95,6 +99,12 @@ class VehicleAuthoring : MonoBehaviour
             {
                 MaxSteeringAngle = math.radians(authoring.MaxSteeringAngle),
                 Damping = authoring.SteeringDamping
+            });
+
+            AddComponent(entity, new VehicleSideFlip
+            {
+                Distance = authoring.SideFlipDistance,
+                Height = authoring.SideFlipHeight
             });
 
             AddComponent(entity, new VehicleCameraReferences

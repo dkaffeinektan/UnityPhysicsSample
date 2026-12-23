@@ -29,6 +29,7 @@ partial class DemoInputGatheringSystem : SystemBase
     float m_VehicleThrottle;
     int m_VehicleChanged;
     int m_JointChanged;
+    int m_VehicleSideFlip;
 #pragma warning restore 649
 
     protected override void OnCreate()
@@ -61,6 +62,8 @@ partial class DemoInputGatheringSystem : SystemBase
     void InputActions.IVehicleActions.OnThrottle(InputAction.CallbackContext context) => m_VehicleThrottle = context.ReadValue<float>();
     void InputActions.IVehicleActions.OnPrevious(InputAction.CallbackContext context) { if (context.started) m_JointChanged = 1; }
     void InputActions.IVehicleActions.OnNext(InputAction.CallbackContext context) { if (context.started) m_VehicleChanged = 1; }
+    void InputActions.IVehicleActions.OnFlipLeft(InputAction.CallbackContext context) { if (context.started) m_VehicleSideFlip = -1; }
+    void InputActions.IVehicleActions.OnFlipRight(InputAction.CallbackContext context) { if (context.started) m_VehicleSideFlip = 1; }
 #endif
 
     protected override void OnUpdate()
@@ -97,10 +100,12 @@ partial class DemoInputGatheringSystem : SystemBase
             Steering = m_VehicleSteering,
             Throttle = m_VehicleThrottle,
             Change = m_VehicleChanged,
-            JointChange = m_JointChanged
+            JointChange = m_JointChanged,
+            SideFlip = m_VehicleSideFlip
         });
 
         m_JointChanged = 0;
         m_VehicleChanged = 0;
+        m_VehicleSideFlip = 0;
     }
 }

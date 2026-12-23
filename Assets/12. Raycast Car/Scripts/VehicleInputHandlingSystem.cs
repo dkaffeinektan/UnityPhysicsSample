@@ -9,6 +9,7 @@ struct VehicleInput : IComponentData
     public float Throttle;
     public int Change; // positive to change to a subsequent vehicle, negative to change to a previous one
     public int JointChange;
+    public int SideFlip; // negative to flip to the left, positive to flip to the right
 }
 
 [RequireMatchingQueriesForUpdate]
@@ -29,6 +30,13 @@ partial struct VehicleInputHandlingSystem : ISystem
     public void OnUpdate(ref SystemState state)
     {
         var input = SystemAPI.GetSingleton<VehicleInput>();
+
+        // kept on the vehicle until the next physics step, which may not run in this frame
+        if (input.SideFlip != 0)
+        {
+            foreach (RefRW<VehicleSideFlip> sideFlip in SystemAPI.Query<RefRW<VehicleSideFlip>>().WithAll<ActiveVehicle>())
+                sideFlip.ValueRW.RequestedDirection = input.SideFlip;
+        }
 
         foreach (var (speed, steering, cameraSettings, references, entity)
                  in SystemAPI.Query<RefRW<VehicleSpeed>, RefRW<VehicleSteering>, RefRO<VehicleCameraSettings>, RefRO<VehicleCameraReferences>>().WithAll<ActiveVehicle>().WithEntityAccess())

@@ -197,6 +197,8 @@ namespace Demos
         public Entity GraphicalRepresentation;
         public byte UsedForSteering;
         public byte UsedForDriving;
+        public byte IsTouchingGround;
+        public float GroundHeight; // only valid while touching the ground
         public RigidTransform ChassisFromSuspension;
     }
 
@@ -241,7 +243,7 @@ namespace Demos
             var commandBuffer = new EntityCommandBuffer(Allocator.TempJob);
 
 
-            foreach (var(localTransform, wheel, entity) in SystemAPI.Query<RefRW<LocalTransform>, RefRO<Wheel>>().WithEntityAccess())
+            foreach (var(localTransform, wheel, entity) in SystemAPI.Query<RefRW<LocalTransform>, RefRW<Wheel>>().WithEntityAccess())
             {
                 var newLocalTransform = localTransform;
 
@@ -309,6 +311,12 @@ namespace Demos
                 };
 
                 var hit = world.CastRay(raycastInput, out var rayResult);
+                wheel.ValueRW.IsTouchingGround = (byte)(hit ? 1 : 0);
+                wheel.ValueRW.GroundHeight = rayResult.Position.y;
+
+                // the suspension and the tires would pull a flipping vehicle off its path
+                if (SystemAPI.HasComponent<VehicleSideFlip>(ce) && SystemAPI.GetComponent<VehicleSideFlip>(ce).IsFlipping != 0)
+                    hit = false;
 
                 var invWheelCount = mechanics.invWheelCount;
 

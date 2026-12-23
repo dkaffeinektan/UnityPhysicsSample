@@ -662,6 +662,26 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
                     ""interactions"": """",
                     ""initialStateCheck"": true,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""FlipLeft"",
+                    ""type"": ""Button"",
+                    ""id"": ""6c1f0d52-8a3e-4b7d-9e15-2f4a7c90b3d1"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""FlipRight"",
+                    ""type"": ""Button"",
+                    ""id"": ""b97e4a06-35dc-4f28-a1c6-d80e5b3f7a42"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -862,6 +882,28 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
                     ""action"": ""Look"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""e2a85c17-4f6b-4d90-b3a8-719c0d5e6f24"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""FlipLeft"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""50d3b9f8-1c72-4ea5-8f04-a6e92b7c1d38"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""FlipRight"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -919,6 +961,8 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
         m_Vehicle_Previous = m_Vehicle.FindAction("Previous", throwIfNotFound: true);
         m_Vehicle_Next = m_Vehicle.FindAction("Next", throwIfNotFound: true);
         m_Vehicle_Look = m_Vehicle.FindAction("Look", throwIfNotFound: true);
+        m_Vehicle_FlipLeft = m_Vehicle.FindAction("FlipLeft", throwIfNotFound: true);
+        m_Vehicle_FlipRight = m_Vehicle.FindAction("FlipRight", throwIfNotFound: true);
     }
 
     ~@InputActions()
@@ -1308,6 +1352,8 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Vehicle_Previous;
     private readonly InputAction m_Vehicle_Next;
     private readonly InputAction m_Vehicle_Look;
+    private readonly InputAction m_Vehicle_FlipLeft;
+    private readonly InputAction m_Vehicle_FlipRight;
     /// <summary>
     /// Provides access to input actions defined in input action map "Vehicle".
     /// </summary>
@@ -1339,6 +1385,14 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Vehicle/Look".
         /// </summary>
         public InputAction @Look => m_Wrapper.m_Vehicle_Look;
+        /// <summary>
+        /// Provides access to the underlying input action "Vehicle/FlipLeft".
+        /// </summary>
+        public InputAction @FlipLeft => m_Wrapper.m_Vehicle_FlipLeft;
+        /// <summary>
+        /// Provides access to the underlying input action "Vehicle/FlipRight".
+        /// </summary>
+        public InputAction @FlipRight => m_Wrapper.m_Vehicle_FlipRight;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -1380,6 +1434,12 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
             @Look.started += instance.OnLook;
             @Look.performed += instance.OnLook;
             @Look.canceled += instance.OnLook;
+            @FlipLeft.started += instance.OnFlipLeft;
+            @FlipLeft.performed += instance.OnFlipLeft;
+            @FlipLeft.canceled += instance.OnFlipLeft;
+            @FlipRight.started += instance.OnFlipRight;
+            @FlipRight.performed += instance.OnFlipRight;
+            @FlipRight.canceled += instance.OnFlipRight;
         }
 
         /// <summary>
@@ -1406,6 +1466,12 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
             @Look.started -= instance.OnLook;
             @Look.performed -= instance.OnLook;
             @Look.canceled -= instance.OnLook;
+            @FlipLeft.started -= instance.OnFlipLeft;
+            @FlipLeft.performed -= instance.OnFlipLeft;
+            @FlipLeft.canceled -= instance.OnFlipLeft;
+            @FlipRight.started -= instance.OnFlipRight;
+            @FlipRight.performed -= instance.OnFlipRight;
+            @FlipRight.canceled -= instance.OnFlipRight;
         }
 
         /// <summary>
@@ -1607,5 +1673,19 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnLook(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "FlipLeft" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnFlipLeft(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "FlipRight" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnFlipRight(InputAction.CallbackContext context);
     }
 }
