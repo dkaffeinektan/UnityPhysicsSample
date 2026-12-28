@@ -4,6 +4,14 @@ namespace Eden.Floor
 	using Unity.Mathematics;
 
 	/// <summary>
+	/// Absolute coordinates of a loaded tile, on its entity.
+	/// </summary>
+	internal struct FloorTileCoordinate : IComponentData
+	{
+		public int2 Value;
+	}
+
+	/// <summary>
 	/// Tile whose corner is at the origin of the world, on the entity of the floor. Tiles have absolute coordinates, and
 	/// this converts them from and to world positions. <see cref="FloorOriginShiftSystem"/> changes it to stay near the vehicle.
 	/// </summary>

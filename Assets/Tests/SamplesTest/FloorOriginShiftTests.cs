@@ -103,6 +103,31 @@ namespace Eden.Floor.Tests
 		}
 
 		[Test]
+		public void Shift_MovesOnlyTheJointAnchorsAttachedToTheWorld()
+		{
+			using (TestWorld world = new TestWorld(SHIFT_DISTANCE, isPhysicsOn: false))
+			{
+				float3 position = new float3(1025.3f, 1.0f, -70.7f);
+				float3 expected = position + new float3(-8.0f, 0.0f, 1.0f) * TILE_SIZE;
+				float3 local = new float3(1.0f, 2.0f, 3.0f);
+				world.Entities.SetComponentData(world.Vehicle, LocalTransform.FromPosition(position));
+				Entity body = world.Entities.CreateEntity();
+
+				Entity worldOnA = AddJoint(world.Entities, Entity.Null, position, world.Vehicle, local);
+				Entity worldOnB = AddJoint(world.Entities, world.Vehicle, local, Entity.Null, position);
+				Entity betweenBodies = AddJoint(world.Entities, world.Vehicle, local, body, position);
+				Entity disabled = AddJoint(world.Entities, world.Vehicle, local, Entity.Null, position);
+				world.Entities.AddComponent<Disabled>(disabled);
+
+				world.UpdateShift();
+				CheckJoint(world.Entities, worldOnA, expected, local);
+				CheckJoint(world.Entities, worldOnB, local, expected);
+				CheckJoint(world.Entities, betweenBodies, local, position);
+				CheckJoint(world.Entities, disabled, local, expected);
+			}
+		}
+
+		[Test]
 		public void Shift_WaitsForTheDistance()
 		{
 			using (TestWorld world = new TestWorld(SHIFT_DISTANCE, isPhysicsOn: false))
@@ -186,7 +211,99 @@ namespace Eden.Floor.Tests
 			Assert.Less(reference[STEPS - 1].x, TILE_SIZE, "the ball leaves the tile, whose neighbours load in any order");
 		}
 
+		/// <summary>
+		/// The vehicle swings from the world and tows a second body, with the same comparison as the ball.
+		/// </summary>
+		[TestCase(true)]
+		[TestCase(false)]
+		public void Shift_DoesNotChangeTheJoints(bool isWorldOnSideA)
+		{
+			const int STEPS = 120;
+			float3[] shifted = Swing(STEPS, int2.zero, isWorldOnSideA);
+			float3[] reference = Swing(STEPS, new int2(SHIFT_DISTANCE, 0), isWorldOnSideA);
+
+			for (int i = 0; i < shifted.Length; i++)
+			{
+				Assert.IsTrue(shifted[i].Equals(reference[i]), $"position {i}: {shifted[i]} instead of {reference[i]}");
+			}
+		}
+
 		#region Internal Methods
+		/// <returns>The positions of the vehicle and of the towed body, for each step.</returns>
+		private static float3[] Swing(int steps, int2 startOrigin, bool isWorldOnSideA)
+		{
+			const float ARM = 2.0f;
+			float3[] positions = new float3[steps * 2];
+
+			using (TestWorld world = new TestWorld(SHIFT_DISTANCE, isPhysicsOn: true))
+			using (BlobAssetReference<Collider> collider = SphereCollider.Create(new SphereGeometry { Radius = 0.5f }))
+			{
+				// Representable exactly in both worlds, and high enough to stay above the ground.
+				float3 anchor = new float3((SHIFT_DISTANCE - startOrigin.x) * TILE_SIZE + 10.5f, 8.0f, 64.25f);
+				float3 arm = new float3(0.0f, ARM, 0.0f);
+				EntityManager entities = world.Entities;
+				entities.SetComponentData(world.Floor, new FloorOrigin { Tile = startOrigin });
+				entities.SetComponentData(world.Vehicle, LocalTransform.FromPosition(anchor - arm));
+				world.UpdateUntilBuilt();
+
+				Entity towed = entities.CreateEntity();
+				AddBody(entities, world.Vehicle, collider, anchor - arm, new float3(4.0f, 0.0f, 1.0f));
+				AddBody(entities, towed, collider, anchor - 2.0f * arm, float3.zero);
+				Entity joint = isWorldOnSideA
+					? AddJoint(entities, Entity.Null, anchor, world.Vehicle, arm)
+					: AddJoint(entities, world.Vehicle, arm, Entity.Null, anchor);
+				AddJoint(entities, world.Vehicle, float3.zero, towed, arm);
+				float maxTravel = 0.0f;
+
+				for (int i = 0; i < steps; i++)
+				{
+					world.UpdateStep(i);
+					LocalTransform vehicle = entities.GetComponentData<LocalTransform>(world.Vehicle);
+					float3 towedPosition = entities.GetComponentData<LocalTransform>(towed).Position;
+					positions[i * 2] = vehicle.Position;
+					positions[i * 2 + 1] = towedPosition;
+
+					PhysicsJoint current = entities.GetComponentData<PhysicsJoint>(joint);
+					float3 currentAnchor = isWorldOnSideA ? current.BodyAFromJoint.Position : current.BodyBFromJoint.Position;
+					Assert.Less(math.distance(vehicle.TransformPoint(arm), currentAnchor), 0.1f, $"the world joint is broken, step {i}");
+					Assert.AreEqual(ARM, math.distance(towedPosition, vehicle.Position), 0.1f, $"the towing joint is broken, step {i}");
+					maxTravel = math.max(maxTravel, math.distance(vehicle.Position, currentAnchor - arm));
+				}
+
+				Assert.Greater(maxTravel, 0.5f, "the vehicle does not swing");
+				Assert.AreEqual(new int2(SHIFT_DISTANCE, 0), entities.GetComponentData<FloorOrigin>(world.Floor).Tile);
+			}
+
+			return positions;
+		}
+
+		private static void AddBody(EntityManager entities, Entity entity, BlobAssetReference<Collider> collider, float3 position, float3 velocity)
+		{
+			LocalTransform transform = LocalTransform.FromPosition(position);
+			entities.AddComponentData(entity, transform);
+			entities.AddComponentData(entity, new LocalToWorld { Value = transform.ToMatrix() });
+			entities.AddComponentData(entity, new PhysicsCollider { Value = collider });
+			entities.AddComponentData(entity, PhysicsMass.CreateDynamic(collider.Value.MassProperties, 1000.0f));
+			entities.AddComponentData(entity, new PhysicsVelocity { Linear = velocity });
+			entities.AddSharedComponent(entity, new PhysicsWorldIndex());
+		}
+
+		private static Entity AddJoint(EntityManager entities, Entity bodyA, float3 anchorA, Entity bodyB, float3 anchorB)
+		{
+			Entity entity = entities.CreateEntity();
+			entities.AddComponentData(entity, new PhysicsConstrainedBodyPair(bodyA, bodyB, false));
+			entities.AddComponentData(entity, PhysicsJoint.CreateBallAndSocket(anchorA, anchorB));
+			entities.AddSharedComponent(entity, new PhysicsWorldIndex());
+			return entity;
+		}
+
+		private static void CheckJoint(EntityManager entities, Entity entity, float3 expectedA, float3 expectedB)
+		{
+			PhysicsJoint joint = entities.GetComponentData<PhysicsJoint>(entity);
+			Assert.AreEqual(expectedA, joint.BodyAFromJoint.Position, "anchor A");
+			Assert.AreEqual(expectedB, joint.BodyBFromJoint.Position, "anchor B");
+		}
+
 		private static float3[] Roll(int steps, int2 startOrigin)
 		{
 			float3[] positions = new float3[steps];
@@ -196,22 +313,17 @@ namespace Eden.Floor.Tests
 			{
 				// Representable exactly in both worlds.
 				float3 start = new float3((SHIFT_DISTANCE - startOrigin.x) * TILE_SIZE + 10.5f, 0.75f, 64.25f);
-				LocalTransform transform = LocalTransform.FromPosition(start);
 				EntityManager entities = world.Entities;
 				entities.SetComponentData(world.Floor, new FloorOrigin { Tile = startOrigin });
-				entities.SetComponentData(world.Vehicle, transform);
+				entities.SetComponentData(world.Vehicle, LocalTransform.FromPosition(start));
 				world.UpdateUntilBuilt();
 
-				entities.AddComponentData(world.Vehicle, new LocalToWorld { Value = transform.ToMatrix() });
-				entities.AddComponentData(world.Vehicle, new PhysicsCollider { Value = collider });
-				entities.AddComponentData(world.Vehicle, PhysicsMass.CreateDynamic(collider.Value.MassProperties, 1000.0f));
-				entities.AddComponentData(world.Vehicle, new PhysicsVelocity { Linear = new float3(40.0f, 0.0f, 3.0f) });
+				AddBody(entities, world.Vehicle, collider, start, new float3(40.0f, 0.0f, 3.0f));
 				entities.AddComponentData(world.Vehicle, new PhysicsGraphicalSmoothing { ApplySmoothing = 1 });
 				entities.AddComponentData(world.Vehicle, new PhysicsGraphicalInterpolationBuffer
 				{
 					PreviousTransform = new RigidTransform(quaternion.identity, start)
 				});
-				entities.AddSharedComponent(world.Vehicle, new PhysicsWorldIndex());
 
 				for (int i = 0; i < steps; i++)
 				{
@@ -231,9 +343,10 @@ namespace Eden.Floor.Tests
 		#endregion Methods
 
 		/// <summary>
-		/// A world with a floor and a vehicle, and the systems that run in a fixed step, without the vehicle's own.
+		/// A world with a floor and a vehicle, and the systems that run in a fixed step, without the vehicle's own. Other
+		/// systems can be added when physics is on.
 		/// </summary>
-		private sealed class TestWorld : IDisposable
+		internal sealed class TestWorld : IDisposable
 		{
 			private World _world = null;
 			private FixedStepSimulationSystemGroup _group = null;
@@ -246,13 +359,13 @@ namespace Eden.Floor.Tests
 
 			public Entity Vehicle { get; private set; }
 
-			public TestWorld(int shiftDistance, bool isPhysicsOn)
+			public TestWorld(int shiftDistance, bool isPhysicsOn, params Type[] otherSystems)
 			{
 				_world = new World("FloorOriginShiftTests");
 
 				if (isPhysicsOn)
 				{
-					CreatePhysics();
+					CreatePhysics(otherSystems);
 				}
 
 				_shift = _world.GetOrCreateSystem<FloorOriginShiftSystem>();
@@ -344,9 +457,20 @@ namespace Eden.Floor.Tests
 			}
 
 			#region Internal Methods
-			private void CreatePhysics()
+			private void CreatePhysics(Type[] otherSystems)
 			{
-				List<Type> systems = new List<Type> { typeof(FloorOriginShiftSystem), typeof(FloorTileStreamingSystem) };
+				// The last five are not needed by the tests, but the update order of the others refers to them.
+				List<Type> systems = new List<Type>
+				{
+					typeof(FloorOriginShiftSystem),
+					typeof(FloorTileStreamingSystem),
+					typeof(VehicleSideFlipSystem),
+					typeof(BeginSimulationEntityCommandBufferSystem),
+					typeof(TransformSystemGroup),
+					typeof(ParentSystem),
+					typeof(LocalToWorldSystem)
+				};
+				systems.AddRange(otherSystems);
 
 				foreach (Type system in DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default))
 				{

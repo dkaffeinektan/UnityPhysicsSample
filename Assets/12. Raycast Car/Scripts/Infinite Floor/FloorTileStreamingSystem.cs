@@ -276,6 +276,7 @@ namespace Eden.Floor
 			// Tracked before the rest, so it is released even if what follows fails.
 			_tiles.Add(tile);
 
+			EntityManager.AddComponentData(tile.Entity, new FloorTileCoordinate { Value = build.Coordinate });
 			EntityManager.AddComponentData(tile.Entity, transform);
 			EntityManager.AddComponentData(tile.Entity, new LocalToWorld { Value = transform.ToMatrix() });
 			EntityManager.AddComponentData(tile.Entity, new PhysicsCollider { Value = tile.Collider });

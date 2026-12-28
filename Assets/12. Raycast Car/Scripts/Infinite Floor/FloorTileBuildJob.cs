@@ -42,6 +42,9 @@ namespace Eden.Floor
 		public const int TRIANGLES_PER_QUAD = 2;
 		public const int INDICES_PER_QUAD = 6;
 
+		// Colliders of the same negative group never collide: a reed pressed under a vehicle would get stuck below the ground.
+		public const int REED_GROUP = -12800;
+
 		public FloorNoise Noise;
 		public int2 Coordinate;
 		public NativeReference<BlobAssetReference<Collider>> Collider;
@@ -111,7 +114,9 @@ namespace Eden.Floor
 			}
 
 			// The samples have no gameplay layers: the floor collides with everything, like their other floors.
-			return MeshCollider.Create(vertices, triangles, CollisionFilter.Default);
+			CollisionFilter filter = CollisionFilter.Default;
+			filter.GroupIndex = REED_GROUP;
+			return MeshCollider.Create(vertices, triangles, filter);
 		}
 
 		private void WriteGraphics(NativeArray<FloorSample> samples)

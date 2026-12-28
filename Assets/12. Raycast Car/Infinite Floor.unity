@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 811707068}
   - component: {fileID: 811707067}
+  - component: {fileID: 811707069}
   m_Layer: 0
   m_Name: Infinite Floor
   m_TagString: Untagged
@@ -154,6 +155,7 @@ MonoBehaviour:
   _material: {fileID: 2100000, guid: 8af99f9edfc690246876e721326adcaa, type: 2}
   _loadRadius: 1
   _unloadRadius: 3
+  _originShiftDistance: 8
 --- !u!4 &811707068
 Transform:
   m_ObjectHideFlags: 0
@@ -169,6 +171,28 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &811707069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811707066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fae3dd0bdbf6b76469c50a69ee0f947c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Physics.Samples::Eden.Floor.FloorProps
+  _seed: 1
+  _mesh: {fileID: 10203, guid: 0000000000000000e000000000000000, type: 0}
+  _postsPerTile: 16
+  _breakSpeedRatio: 0.5
+  _postMaterial: {fileID: 2100000, guid: efa00df31058210418ce385e79b65a54, type: 2}
+  _reedClumpsPerTile: 8
+  _reedsPerClump: 5
+  _reedFrequency: 6
+  _reedDampingRatio: 1
+  _reedMaterial: {fileID: 2100000, guid: 308b0f1e30f50364a99de114c0798920, type: 2}
 --- !u!1 &1384275544 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1357867726654781249, guid: c0ce7b3c74021e840a5995cf136ee0fe, type: 3}
