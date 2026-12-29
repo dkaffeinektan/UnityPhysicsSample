@@ -107,6 +107,11 @@ namespace Eden.Floor
 			_world = null;
 			_entity = Entity.Null;
 		}
+
+		private void OnDestroy()
+		{
+			OriginShiftRegistry.ResetOrigin();
+		}
 		#endregion Monobehaviour Virtuals
 		#endregion Methods
 	}

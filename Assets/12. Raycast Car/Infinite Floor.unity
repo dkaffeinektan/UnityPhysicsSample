@@ -259,6 +259,19 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &1384275552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1384275544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10960bca967273b42ba6ee951b24050c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Physics.Samples::Eden.Floor.OriginShiftedTransform
+  _isScenePosition: 1
 --- !u!1 &1838226918
 GameObject:
   m_ObjectHideFlags: 0
@@ -455,6 +468,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1357867726654781249, guid: c0ce7b3c74021e840a5995cf136ee0fe, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1384275551}
+    - targetCorrespondingSourceObject: {fileID: 1357867726654781249, guid: c0ce7b3c74021e840a5995cf136ee0fe, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1384275552}
     - targetCorrespondingSourceObject: {fileID: 1357867727081484658, guid: c0ce7b3c74021e840a5995cf136ee0fe, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2003123927}

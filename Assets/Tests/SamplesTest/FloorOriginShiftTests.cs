@@ -72,6 +72,7 @@ namespace Eden.Floor.Tests
 				try
 				{
 					cameraObject.transform.position = position;
+					cameraObject.AddComponent<OriginShiftedTransform>();
 					Entity camera = entities.CreateEntity();
 					entities.AddComponentData(camera, new MainCamera { Transform = cameraObject.transform });
 					entities.AddComponentData(camera, new CameraSmoothTrackSettings { OldPositionTo = position });
@@ -454,6 +455,7 @@ namespace Eden.Floor.Tests
 			public void Dispose()
 			{
 				_world.Dispose();
+				OriginShiftRegistry.ResetOrigin();
 			}
 
 			#region Internal Methods
